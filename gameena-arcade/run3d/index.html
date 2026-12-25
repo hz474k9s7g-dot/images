@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gameena Wish Run 3D</title>
+<meta name="claude:search" content="A 3D running game starring Gameeno, the Gameena genie gamer in a navy G jacket with purple headphones and a G-shaped body. Swipe to change lanes, jump and spin through crates, mosquitoes and gifts in a garden, a desert and an arcade city. Drag him on the title screen to see him from every side.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800;900&family=Poppins:wght@500;700&display=swap">
+<style>
+:root{--y:#f6d44e;--k:#010c12;--n:#101d47;--p:#6a3cf0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--n);color:#fff;font:500 17px/1.45 Poppins,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:relative;height:100vh;height:100dvh;overflow:hidden;background:linear-gradient(#171347,#b8557e)}
+canvas{position:absolute;inset:0;width:100%;height:100%;outline:0;touch-action:none}
+h1,h2{font-family:Orbitron,Poppins,sans-serif;font-weight:900;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:800 18px Orbitron,Poppins,sans-serif;min-height:56px;padding:0 34px;border:3px solid var(--k);border-radius:18px;background:var(--y);color:var(--k);box-shadow:0 5px 0 var(--k);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--k)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:absolute;top:12px;left:14px;right:14px;display:flex;align-items:center;gap:14px;font:800 18px Orbitron,Poppins,sans-serif;text-shadow:0 2px 0 var(--k);pointer-events:none}
+#hud span{display:flex;align-items:center;gap:5px}#hud svg{width:25px;height:25px}
+#snd{pointer-events:auto;margin-left:auto;font:700 14px Poppins,sans-serif;min-height:44px;padding:0 14px;background:#fff;box-shadow:none;border-radius:14px}
+#bar{position:absolute;top:64px;left:14px;right:14px;height:9px;border-radius:9px;background:rgba(1,12,18,.55);overflow:hidden;pointer-events:none}#bar i{display:block;height:100%;width:0;background:var(--y);border-radius:9px}
+#say{position:absolute;top:92px;left:16px;right:16px;text-align:center;pointer-events:none;font:900 clamp(21px,6.4vmin,38px)/1.15 Orbitron,Poppins,sans-serif;color:var(--y);text-shadow:0 3px 0 var(--k),0 0 12px var(--k);transition:opacity .3s}
+#say small{display:block;font:700 16px/1.35 Poppins,sans-serif;color:#fff;text-shadow:0 1px 5px var(--k),0 0 2px var(--k);margin-top:4px}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:3.5vh 20px 28px;pointer-events:none}
+.panel button{pointer-events:auto}
+.panel h1{font-size:clamp(32px,9vmin,56px);color:var(--y);text-shadow:0 3px 0 var(--k)}
+.panel p{max-width:24em;text-shadow:0 1px 6px var(--k),0 0 3px var(--k)}
+.panel img{width:min(50%,210px);border-radius:14px}
+.push{margin-top:auto}
+#card{justify-content:center;background:rgba(1,12,18,.5);pointer-events:auto}
+#box{width:min(100%,340px);background:var(--y);color:var(--k);border:4px solid var(--k);border-radius:28px;padding:26px 22px;display:grid;gap:12px;justify-items:center;animation:pop .4s cubic-bezier(.3,1.7,.5,1)}
+#box p{text-shadow:none}#box h2{font-size:27px}#box button{background:var(--p);color:#fff}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<main id="stage">
+<canvas id="cv" tabindex="0" aria-label="3D game. Left and right arrows change lane, up or space jumps, down or X spins."></canvas>
+<div id="hud" hidden><span id="hp" role="img"></span>
+<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l3.2 6.9 7.4.9-5.5 5.1 1.5 7.4L12 18.1l-6.6 3.7 1.5-7.4L1.4 9.3l7.4-.9z" fill="#ffd23f" stroke="#010c12" stroke-width="1.6"/></svg><b id="ns">0</b></span>
+<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v13H3zM2 6h20v4H2z" fill="#e02238" stroke="#010c12" stroke-width="1.5"/><path d="M10.5 6h3v16h-3zM12 6C7 6 6 2 8.500 1.800 11 1.600 12 6 12 6s1-4.400 3.500-4.200C18 2 17 6 12 6z" fill="#ffd23f"/></svg><b id="ng">0</b></span>
+<button id="snd" type="button">Sound on</button></div>
+<div id="bar" hidden><i></i></div>
+<div id="say" aria-live="polite"></div>
+<section class="panel" id="start"><img src="logo.png" alt="Gameena"><h1>Wish Run 3D</h1><p id="load">Loading the 3D world…</p>
+<p class="push" id="how" hidden>Help Gameeno! Swipe left or right to change lane, up to jump. Tap to spin.</p><button id="play" type="button" hidden>Play</button></section>
+<section class="panel" id="card" hidden><div id="box"><h2 id="ct"></h2><p id="cp"></p><button id="go" type="button"></button></div></section>
+<section class="panel" id="end" hidden><img src="logo.png" alt="Gameena"><h1>Merry Christmas</h1><p id="ep"></p><button id="again" class="push" type="button">Play again</button></section>
+</main>
+<script src="three.min.js"></script><script src="hero4.js"></script><script src="world3d.js"></script><script src="game3d.js"></script>
+<script>if(parent!==self)parent.postMessage('gameena-ready','*')</script>
+</body></html>

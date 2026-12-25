@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gameena Wish Run</title>
+<meta name="claude:search" content="A side-scrolling platform game starring Gameeno, the Gameena genie gamer with purple headphones, a navy G jacket and a G-shaped body. Run, jump, spin through crates, stomp mosquitoes and open gift blocks for wishes across three illustrated worlds: garden, desert and arcade city. Touch buttons on phones, arrow keys on computers.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800;900&family=Poppins:wght@500;700&display=swap">
+<style>
+:root{--y:#f6d44e;--k:#010c12;--n:#101d47;--p:#764fe8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--n);color:#fff;font:500 17px/1.45 Poppins,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:relative;height:100vh;height:100dvh;max-width:1300px;margin:auto;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;outline:0}
+h1,h2{font-family:Orbitron,Poppins,sans-serif;font-weight:900;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:800 18px Orbitron,Poppins,sans-serif;min-height:54px;padding:0 30px;border:3px solid var(--k);border-radius:18px;background:var(--y);color:var(--k);box-shadow:0 5px 0 var(--k);cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+button:active,button.on{transform:translateY(4px);box-shadow:0 1px 0 var(--k)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:absolute;top:12px;left:14px;right:14px;display:flex;align-items:center;gap:14px;font:800 17px Orbitron,Poppins,sans-serif;text-shadow:0 2px 0 var(--k)}
+#hud span{display:flex;align-items:center;gap:4px}#hud img{width:26px;height:26px}
+#snd{margin-left:auto;font:700 14px Poppins,sans-serif;min-height:44px;padding:0 14px;background:#fff;box-shadow:none;border-radius:14px}
+#say{position:absolute;top:76px;left:16px;right:16px;text-align:center;pointer-events:none;font:900 clamp(20px,6vmin,32px)/1.15 Orbitron,Poppins,sans-serif;color:var(--y);text-shadow:0 3px 0 var(--k);transition:opacity .3s}
+#say small{display:block;font:700 16px/1.35 Poppins,sans-serif;color:#fff;text-shadow:0 1px 5px var(--k),0 0 2px var(--k);margin-top:4px}
+#pad{position:absolute;left:14px;right:14px;bottom:22px;display:flex;gap:10px;align-items:flex-end}
+#pad button{width:74px;height:74px;padding:0;border-radius:24px;font-size:14px}
+#pad svg{width:34px;height:34px;display:block;margin:auto;pointer-events:none}
+#spin{margin-left:auto;background:var(--p);color:#fff}
+#pad #jump{width:88px;height:88px;border-radius:50%}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:5vh 20px 30px}
+.panel h1{font-size:clamp(32px,9vmin,52px);color:var(--y);text-shadow:0 3px 0 var(--k)}
+.panel>p{max-width:23em;text-shadow:0 1px 6px var(--k),0 0 2px var(--k)}
+.panel img.logo{width:min(56%,230px);border-radius:14px}
+.push{margin-top:auto}
+#kb{display:none}@media(hover:hover) and (pointer:fine){#kb{display:inline}}
+#card{justify-content:center;background:rgba(1,12,18,.55)}
+#box{width:min(100%,340px);background:var(--y);color:var(--k);border:4px solid var(--k);border-radius:28px;padding:26px 22px;display:grid;gap:12px;justify-items:center;animation:pop .4s cubic-bezier(.3,1.7,.5,1)}
+#box h2{font-size:27px}#box button{background:var(--p);color:#fff}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<main id="stage">
+<canvas id="cv" tabindex="0" aria-label="Game. Arrow keys to move, space to jump, X to spin."></canvas>
+<div id="hud" hidden><span id="hp" role="img"></span><span><img src="star.png" alt="Stars"><b id="ns">0</b></span><span><img src="G.png" alt="Wishes"><b id="ng">0</b></span><button id="snd" type="button">Sound on</button></div>
+<div id="say" aria-live="polite"></div>
+<div id="pad" hidden>
+<button id="left" type="button" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M17 3v18L4 12z" fill="#010c12"/></svg></button>
+<button id="right" type="button" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M7 3v18l13-9z" fill="#010c12"/></svg></button>
+<button id="spin" type="button">Spin</button>
+<button id="jump" type="button">Jump</button>
+</div>
+<section class="panel" id="start"><img class="logo" src="logo.png" alt="Gameena"><h1>Wish Run</h1>
+<p>Help Gameeno! Jump on mosquitoes, spin through crates and open the gifts to collect your wishes.<span id="kb"> On a computer: arrow keys, Space to jump, X to spin.</span></p>
+<button id="play" class="push" type="button">Play</button></section>
+<section class="panel" id="card" hidden><div id="box"><h2 id="ct"></h2><p id="cp"></p><button id="go" type="button"></button></div></section>
+<section class="panel" id="end" hidden><img class="logo" src="logo.png" alt="Gameena"><h1>Merry Christmas</h1><p id="ep"></p><button id="again" class="push" type="button">Play again</button></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const T=64,GR=6;   // one tile, and the row the ground is on
+// Level pieces. # ground  b block  C crate  G gift  o star  m mosquito  M mosquito flying up and down  Y tree (finish)
+const P={
+ go:['............','............','............','.......ooo..','............','............','############'],
+ gift:['............','............','...bGb..oo..','............','............','.........m..','############'],
+ gap:['............','............','.....oo.....','....o..o....','............','............','####...#####'],
+ crate:['............','............','............','............','.....C......','....CCC...m.','############'],
+ pit:['............','......G.....','............','....o...o...','...bb..bb...','............','##.........#'],
+ fly:['............','............','.....oo.....','............','............','....M...M...','############'],
+ step:['............','.......oo...','............','......bb....','....bbbb....','..bbbbbb....','############'],
+ two:['............','............','..G..oo..G..','............','............','....m....m..','############'],
+ hop:['............','............','....o..o....','............','............','............','###..##..###'],
+ wall:['............','....oo......','............','....CC......','....CC...oo.','....CC......','############'],
+ rest:['............','............','............','............','...oooo.....','............','############'],
+ end:['............','............','............','............','............','......Y.....','############']};
+const LV=[
+ {n:'Moonlight Garden',sky:['#14123a','#4a2f72','#b45a80'],far:'far0',top:'#38a878',gnd:'#1d5a4c',palm:1,p:'go gift crate gap fly gift rest step gap two end'},
+ {n:'Desert Sunrise',sky:['#3b2a6b','#d9607a','#ffb65c'],far:'far1',top:'#ffd98c',gnd:'#c9803f',palm:1,p:'go crate hop two pit wall fly gap gift step hop gift rest end'},
+ {n:'Arcade City',sky:['#070b2a','#1b1f66','#5a2f9c'],far:'far2',top:'#f6d44e',gnd:'#38259a',palm:0,p:'go two pit fly crate hop gift wall gap pit two step hop fly rest end'}];
+const WISH=['Good health','Big success','Peace at home','True friends','Happy days','New ideas','Great teamwork','Safe travels','Strong business','Sweet surprises','Extra lives','More playtime','Lots of laughter'];
+const IM={};['idle','jump','blink','joy','mad0','mad1','elf0','elf1','C','G','g','b','star','tree','palm','far0','far1','far2'].forEach(n=>{IM[n]=new Image;IM[n].src=n+'.png'});
+let W=390,H=740,S=.7,GY=530,dpr=1,mode='start',lv=0,map=[],cols=0,foes=[],fx=[],stars=0,wishes=0,hp=3,cam=0,time=0,last=0,sayT=0,tx=0,winT=0,base=[0,0];
+const h={x:0,y:0,vx:0,vy:0,f:1,on:false,co:0,bu:0,sp:0,cd:0,inv:0,sq:0,sx:0},key={l:0,r:0,j:0};
+const HW=22,HH=84;   // half width and height of the hero's body
+function size(){const r=cv.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;S=Math.min(W/(8.4*T),H/(9.6*T));GY=H-Math.min(200,H*.27)}
+new ResizeObserver(size).observe(cv);size();
+// sound
+let ac=null,on=true,nt=0,ni=0;
+function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function note(m,at=0,g=.12,d=.5,w='sine',to){if(!ac||!on)return;const t=ac.currentTime+at,o=ac.createOscillator(),v=ac.createGain(),f=440*2**((m-69)/12);o.type=w;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(440*2**((to-69)/12),t+d);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.005);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)}
+const JB=[[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],[77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[76,1],[74,1],[74,1],[76,1],[74,2],[79,2],[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4],[77,1],[77,1],[77,1.5],[77,.5],[77,1],[76,1],[76,1],[76,.5],[76,.5],[79,1],[79,1],[77,1],[74,1],[72,4]];
+function music(){if(!ac||!on||mode!=='play'){nt=0;return}if(!nt)nt=ac.currentTime+.1;while(nt<ac.currentTime+.25){const[m,d]=JB[ni++%JB.length];note(m,nt-ac.currentTime,.035,.35,'triangle');note(m-24,nt-ac.currentTime,.05,.22);nt+=d*.22}}
+const at=(c,r)=>r<0?'.':c<0||c>=cols?'#':r>GR?(map[GR][c]==='#'?'#':'.'):map[r][c];
+const solid=k=>k==='#'||k==='b'||k==='C'||k==='G'||k==='g';
+function say(a,b='',s=2){$('say').innerHTML='';$('say').append(a);if(b){const e=document.createElement('small');e.textContent=b;$('say').append(e)}$('say').style.opacity=1;sayT=s}
+function hud(){$('hp').innerHTML='<img src="heart.png" alt="">'.repeat(Math.max(0,hp));$('hp').setAttribute('aria-label',hp+' lives');$('ns').textContent=stars;$('ng').textContent=wishes}
+function show(id){['start','card','end'].forEach(k=>$(k).hidden=k!==id);$('hud').hidden=$('pad').hidden=mode!=='play'}
+function load(){
+  const ps=LV[lv].p.split(' ').map(k=>P[k]);map=Array.from({length:7},(_,r)=>ps.map(p=>p[r]).join('').split(''));cols=map[0].length;foes=[];fx=[];
+  map.forEach((row,r)=>row.forEach((k,c)=>{if(k==='m'||k==='M'){foes.push({x:(c+.5)*T,y:(r+.35)*T,hx:(c+.5)*T,hy:(r+.35)*T,v:k==='M',d:-1,p:c,s:'mad',t:0});row[c]='.'}if(k==='Y'){tx=(c+.5)*T;row[c]='.'}}));
+  Object.assign(h,{x:2*T,y:GR*T,vx:0,vy:0,f:1,on:true,sp:0,cd:0,inv:0,sx:2*T});cam=0;hp=3;base=[stars,wishes]}
+function begin(){load();mode='play';key.l=key.r=key.j=0;show('');hud();say(LV[lv].n,'World '+(lv+1)+' of 3. Reach the Christmas tree!',3);cv.focus({preventScroll:true})}
+function card(a,b,c,fn){mode='card';$('ct').textContent=a;$('cp').textContent=b;$('go').textContent=c;$('go').onclick=()=>{wake();fn()};$('say').style.opacity=0;show('card');$('go').focus({preventScroll:true})}
+function burst(px,py,cs,n=12){for(let i=0;i<(calm?n/3:n);i++){const a=Math.random()*6.3,v=80+Math.random()*320;fx.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v-120,t:.7,r:5+Math.random()*8,c:cs[i%cs.length]})}}
+const GOLD=['#fff6cf','#f6d44e','#ff9fb0'],WOOD=['#c98545','#e2a563','#8a5426'];
+function star1(px,py){stars++;burst(px,py,GOLD,6);note(88,0,.07,.3);note(93,.06,.06,.4);hud()}
+function crack(c,r){map[r][c]='.';burst((c+.5)*T,(r+.5)*T,WOOD,14);note(45,0,.2,.14,'square',30);star1((c+.5)*T,(r+.5)*T)}
+function unwrap(c,r){map[r][c]='g';const w=WISH[wishes%WISH.length];wishes++;burst((c+.5)*T,r*T,GOLD,24);[72,76,79,84].forEach((m,i)=>note(m,i*.07,.12,.5));say(w+'!','A wish for you',1.8);hud()}
+function hurt(){if(h.inv>0)return;hp--;hud();h.inv=1.6;h.vy=-520;h.vx=-h.f*260;note(60,0,.16,.35,'sawtooth',40);if(hp<=0)lose()}
+function lose(){[stars,wishes]=base;card('So close!','The mosquitoes won this round. Ready for another try?','Try again',begin)}
+function tame(e){e.s='elf';e.t=0;burst(e.x,e.y,GOLD,14);stars+=2;hud();note(76,0,.12,.3);note(83,.08,.12,.4)}
+function jump(){h.bu=.13}
+function spin(){if(h.cd<=0){h.sp=.42;h.cd=.6;note(55,0,.1,.35,'triangle',79)}}
+function step(d){
+  time+=d;if(sayT>0&&(sayT-=d)<=0)$('say').style.opacity=0;
+  fx.forEach(p=>{p.t-=d;p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=900*d});fx=fx.filter(p=>p.t>0);
+  if(mode==='win'){h.vx=0;h.vy=Math.min(900,h.vy+2600*d);h.y=Math.min(GR*T,h.y+h.vy*d);if((winT-=d)<0)done();return}
+  if(mode!=='play')return;
+  const dir=key.r-key.l,mx=300;if(dir)h.f=dir;h.vx+=(dir*mx-h.vx)*Math.min(1,d*(h.on?12:7));
+  h.co=h.on?.1:h.co-d;h.bu-=d;h.inv-=d;h.sp-=d;h.cd-=d;h.sq*=Math.exp(-9*d);
+  if(h.bu>0&&h.co>0){h.vy=-1090;h.on=false;h.co=h.bu=0;h.sq=-.22;note(60,0,.09,.2,'triangle',76)}
+  h.vy+=(h.vy<0&&!key.j?4600:2650)*d;h.vy=Math.min(h.vy,1100);
+  // sideways
+  h.x+=h.vx*d;let r0=Math.floor((h.y-HH)/T),r1=Math.floor((h.y-2)/T);
+  for(let r=r0;r<=r1;r++){const c=Math.floor((h.x+Math.sign(h.vx||h.f)*HW)/T),k=at(c,r);if(solid(k)){if(h.sp>0&&k==='C'){crack(c,r);continue}if(h.vx>0)h.x=c*T-HW-.01;else if(h.vx<0)h.x=(c+1)*T+HW+.01;h.vx=0}}
+  if(h.sp>0)for(let r=r0;r<=r1;r++){const c=Math.floor((h.x+h.f*62)/T),k=at(c,r);if(k==='C')crack(c,r);else if(k==='G')unwrap(c,r)}
+  // up and down
+  const fall=h.vy;h.y+=h.vy*d;h.on=false;const ca=Math.floor((h.x-HW+3)/T),cb=Math.floor((h.x+HW-3)/T);
+  if(h.vy>=0){const r=Math.floor(h.y/T);if(h.y-h.vy*d<=r*T+3){const cs=[...new Set([ca,cb])].filter(c=>solid(at(c,r)));
+      if(cs.length){h.y=r*T;if(cs.every(c=>at(c,r)==='C')&&fall>250){cs.forEach(c=>crack(c,r));h.vy=-640;h.sq=.2}else{if(fall>300)h.sq=.24;h.vy=0;h.on=true;if(r===GR&&at(ca-1,r)==='#'&&at(cb+1,r)==='#')h.sx=h.x}}}}
+  else{const r=Math.floor((h.y-HH)/T),c=Math.floor(h.x/T),q=solid(at(c,r))?c:solid(at(ca,r))?ca:cb,k=at(q,r);if(solid(k)){h.y=(r+1)*T+HH;h.vy=60;if(k==='C')crack(q,r);else if(k==='G')unwrap(q,r);else note(43,0,.1,.1,'square')}}
+  if(h.y>GR*T+420){hp--;hud();note(55,0,.16,.5,'sawtooth',31);if(hp<=0)return lose();Object.assign(h,{x:h.sx,y:GR*T-120,vx:0,vy:0,inv:1.8})}
+  // stars
+  for(let r=Math.max(0,r0);r<=Math.min(GR,r1);r++)for(let c=ca-1;c<=cb+1;c++)if(at(c,r)==='o'&&Math.abs((c+.5)*T-h.x)<50){map[r][c]='.';star1((c+.5)*T,(r+.5)*T)}
+  // mosquitoes
+  foes.forEach(e=>{e.t+=d;if(e.s==='elf'){e.x+=(120+700*e.t)*d;e.y-=360*d;return}
+    if(e.v)e.y=e.hy-88+88*Math.cos(time*2+e.p);else{e.x+=e.d*85*d;if(Math.abs(e.x-e.hx)>1.6*T)e.d=e.x>e.hx?-1:1;e.y=e.hy+7*Math.sin(time*5+e.p)}
+    const dx=Math.abs(e.x-h.x),dy=e.y-(h.y-HH/2);
+    if(h.sp>0&&dx<92&&Math.abs(dy)<74)tame(e);
+    else if(dx<48&&Math.abs(dy)<62){if(h.vy>60&&h.y<e.y+34){tame(e);h.vy=key.j?-900:-640;h.sq=-.2}else hurt()}});
+  foes=foes.filter(e=>e.y>-900);
+  if(mode==='play'&&h.x>tx-70){mode='win';winT=2.2;$('pad').hidden=true;say('World clear!','',2.2);burst(tx,GR*T-250,GOLD,40);[72,76,79,84,79,84,88].forEach((m,i)=>note(m,i*.11,.14,.6))}
+  const vw=W/S,want=Math.max(0,Math.min(cols*T-vw,h.x-vw*(h.f>0?.36:.5)));cam+=(want-cam)*Math.min(1,d*5)}
+function done(){
+  if(lv<2){card('World '+(lv+1)+' clear!',stars+' stars and '+wishes+(wishes===1?' wish':' wishes')+' so far. Next stop: '+LV[lv+1].n+'.','Next world',()=>{lv++;begin()})}
+  else{mode='end';$('ep').textContent='You collected '+stars+' stars and '+wishes+' wishes. Thank you for playing with us, and here’s to your next level in 2027!';show('end')}}
+const im=(n,px,py,w,q)=>{const i=IM[n];if(i.complete&&i.naturalWidth)x.drawImage(i,px,py,w,q)};
+function draw(){
+  const L=LV[lv],vw=W/S;x.setTransform(dpr,0,0,dpr,0,0);
+  let g=x.createLinearGradient(0,0,0,GY);L.sky.forEach((c,i)=>g.addColorStop(i/2,c));x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<46;i++){const sx=((i*173-cam*.04)%W+W)%W;x.fillRect(sx,(i*97)%(GY*.7),i%3+1,i%3+1)}
+  if(mode!=='start'&&mode!=='end'){x.fillStyle='rgba(255,236,190,.16)';x.beginPath();x.arc(W*.8,GY*.42,W>600?100:66,0,7);x.fill();x.fillStyle='#ffefcb';x.beginPath();x.arc(W*.8,GY*.42,W>600?72:46,0,7);x.fill()}
+  const fw=1200*S*.8,fh=480*S*.8;for(let q=-((cam*S*.25)%fw);q<W;q+=fw)im(L.far,q,GY-fh+2,fw+1,fh);
+  x.setTransform(dpr*S,0,0,dpr*S,-cam*S*dpr,(GY-GR*T*S)*dpr);
+  if(L.palm)for(let i=0;i<cols/9;i++){const px=i*9*T+260;if(px>cam-300&&px<cam+vw+300&&at(Math.floor(px/T)+2,GR)==='#'&&at(Math.floor(px/T)+3,GR)==='#')im('palm',px,GR*T-318,190,334)}
+  im('tree',tx-150,GR*T-332,300,339);
+  const c0=Math.max(0,Math.floor(cam/T)-1),c1=Math.min(cols-1,Math.ceil((cam+vw)/T)),bot=(H-GY)/S+T;
+  for(let c=c0;c<=c1;c++){if(map[GR]?.[c]==='#'){x.fillStyle=L.gnd;x.fillRect(c*T-2,GR*T,T+4,bot);x.fillStyle='rgba(1,12,18,.16)';x.fillRect(c*T+10,GR*T+48+(c%3)*26,26,12);x.fillRect(c*T+34,GR*T+120+(c%2)*30,20,12);x.fillStyle=L.top;x.fillRect(c*T-2,GR*T,T+4,20);x.beginPath();x.arc(c*T+16,GR*T+20,16,0,3.15);x.arc(c*T+48,GR*T+20,16,0,3.15);x.fill();x.fillStyle='#010c12';x.fillRect(c*T-.5,GR*T-3,T+1,6);if(at(c-1,GR)!=='#')x.fillRect(c*T-3,GR*T-3,6,bot);if(at(c+1,GR)!=='#')x.fillRect((c+1)*T-3,GR*T-3,6,bot)}
+    for(let r=0;r<GR;r++){const k=map[r]?.[c];if(k==='o'){const b=calm?0:5*Math.sin(time*4+c);im('star',c*T+10,r*T+10+b,44,44)}else if(k&&k!=='.')im(k,c*T-1,r*T-1,T+2,T+2)}}
+  foes.forEach(e=>{const f=e.s==='elf'?1:e.v?(h.x>e.x?1:-1):e.d;x.save();x.translate(e.x,e.y);x.scale(f,1);im((e.s==='elf'?'elf':'mad')+(Math.floor(time*(calm?6:20)+e.p)%2),-62,-58,130,114);x.restore()});
+  // hero: he hops on his G tail
+  if(mode!=='start'&&mode!=='end'&&!(h.inv>0&&h.inv<1.55&&Math.floor(time*14)%2)){
+    const run=h.on&&Math.abs(h.vx)>40,hp2=run&&!calm?Math.abs(Math.sin(time*11)):0,sy=1-h.sq-(run?.07*(1-hp2):0),n=mode==='win'?'joy':!h.on?'jump':(time%3.2)<.13?'blink':'idle';
+    x.save();x.translate(h.x,h.y+4-hp2*11);let fx2=h.f;if(h.sp>0){fx2=Math.cos(h.sp*34);x.strokeStyle='rgba(246,212,78,.9)';x.lineWidth=7;x.lineCap='round';for(let i=0;i<3;i++){x.beginPath();x.ellipse(0,-28-i*30,66-i*5,13,0,time*22+i,time*22+i+3.6);x.stroke()}}
+    else x.rotate(h.vx/300*.12);
+    x.scale(fx2*(2-sy),sy);im(n,-45,-132,90,138);x.restore()}
+  fx.forEach(p=>{x.globalAlpha=Math.min(1,p.t*2.4);x.fillStyle=p.c;x.save();x.translate(p.x,p.y);x.rotate(p.t*8);x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});x.globalAlpha=1;
+  if(mode==='start'||mode==='end'){x.setTransform(dpr,0,0,dpr,0,0);const q=Math.min(W*.5,H*.24),b=calm?0:8*Math.sin(time*2.4);im(mode==='end'?'joy':'idle',W/2-q/2-(q*.02),GY-q*1.5+b,q,q*1.537)}}
+let acc=0;
+function loop(ms){acc+=Math.min(.1,(ms-last)/1000);last=ms;while(acc>1/120){step(1/120);acc-=1/120}music();draw();requestAnimationFrame(loop)}
+// controls
+const hold=(id,dn,up)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();wake();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');dn()});['pointerup','pointercancel','lostpointercapture'].forEach(k=>b.addEventListener(k,()=>{b.classList.remove('on');up&&up()}))};
+hold('left',()=>key.l=1,()=>key.l=0);hold('right',()=>key.r=1,()=>key.r=0);hold('jump',()=>{key.j=1;jump()},()=>key.j=0);hold('spin',spin);
+const KM={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',ArrowUp:'j',w:'j',' ':'j'};
+addEventListener('keydown',e=>{if(mode!=='play')return;const k=KM[e.key]||KM[e.key.toLowerCase()];if(k){e.preventDefault();wake();if(k==='j'&&!key.j)jump();key[k]=1}else if(/^[xX]$|Shift/.test(e.key)){wake();spin()}});
+addEventListener('keyup',e=>{const k=KM[e.key]||KM[e.key.toLowerCase()];if(k)key[k]=0});
+addEventListener('blur',()=>{key.l=key.r=key.j=0});addEventListener('contextmenu',e=>e.preventDefault());
+const fresh=()=>{wake();lv=stars=wishes=0;begin()};$('play').onclick=$('again').onclick=fresh;
+$('snd').onclick=()=>{on=!on;$('snd').textContent=on?'Sound on':'Sound off';cv.focus({preventScroll:true})};
+self.wishRun={map:()=>map,h,key,step,jump,spin,at,foes:()=>foes,info:()=>({mode,lv,stars,wishes,hp,cols})};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({mode,lv,stars:base[0],wishes:base[1]}));
+function boot(s){load();if(s&&s.mode&&s.mode!=='start'&&s.mode!=='end'){lv=s.lv|0;stars=s.stars|0;wishes=s.wishes|0;begin()}requestAnimationFrame(loop)}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script><script>if(parent!==self)parent.postMessage('gameena-ready','*')</script>
+</body></html>

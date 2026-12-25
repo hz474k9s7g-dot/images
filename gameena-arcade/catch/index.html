@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Catch the Christmas Wish</title>
+<meta name="claude:search" content="A Christmas tap game by Gameena. Gameeno, the genie gamer in a navy G jacket, zaps mischievous mosquitoes at night, turning them into Santa's helpers. Each cleared level opens a gift with a wish, and five wishes unlock a Merry Christmas greeting. Illustrated phone arcade game, greeting card game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800;900&family=Poppins:wght@500;700&display=swap">
+<style>
+:root{--y:#f6d44e;--k:#010c12;--n:#101d47;--p:#764fe8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--n);color:#fff;font:500 17px/1.45 Poppins,system-ui,sans-serif;overflow:hidden;display:grid;place-items:center}
+#stage{position:relative;height:100vh;height:100dvh;width:min(100vw,62vh);overflow:hidden;background:#14123a url(bg.jpg) center bottom/cover}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+h1,h2{font-family:Orbitron,Poppins,sans-serif;font-weight:900;line-height:1.08;margin:0;color:var(--y);text-wrap:balance}
+p{margin:0}
+button{font:800 18px Orbitron,Poppins,sans-serif;min-height:54px;padding:0 30px;border:3px solid var(--k);border-radius:18px;background:var(--y);color:var(--k);box-shadow:0 5px 0 var(--k);cursor:pointer}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--k)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:absolute;top:12px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#pips{display:flex;gap:6px}
+#pips i{width:30px;height:32px;background:url(gift3.png) center/contain no-repeat;opacity:.28;filter:grayscale(1)}
+#pips i.on{opacity:1;filter:none}
+#snd{font:700 14px Poppins,sans-serif;min-height:44px;padding:0 14px;background:#fff;box-shadow:none;border-radius:14px}
+#say{position:absolute;top:70px;left:16px;right:16px;text-align:center;font:800 clamp(19px,5.4vmin,26px)/1.2 Orbitron,Poppins,sans-serif;text-shadow:0 2px 0 var(--k),0 0 14px var(--k);pointer-events:none}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:5vh 20px 4vh}
+.panel h1{font-size:clamp(30px,8.6vmin,46px);text-shadow:0 3px 0 var(--k)}
+.panel>p{max-width:22em;text-shadow:0 1px 6px var(--k),0 0 2px var(--k)}
+.panel img.logo{width:min(56%,230px);border-radius:14px}
+#end{gap:9px;padding-top:3vh}#end .logo{width:min(44%,180px)}
+.push{margin-top:auto}
+#card{justify-content:center;background:rgba(1,12,18,.55)}
+#box{width:min(100%,340px);background:var(--y);color:var(--k);border:4px solid var(--k);border-radius:28px;padding:24px 22px;display:grid;gap:12px;justify-items:center;animation:pop .45s cubic-bezier(.3,1.7,.5,1)}
+#box h2{color:var(--k);font-size:29px}#box button{background:var(--p);color:#fff}#box img{width:104px;margin-top:-76px}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+#list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:350px;padding:0;margin:0;list-style:none}
+#list li{background:var(--y);color:var(--k);border:2px solid var(--k);border-radius:99px;padding:3px 13px;font-weight:700;font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<main id="stage">
+<canvas id="cv" tabindex="0" aria-label="Game area. Tap mosquitoes, or press space to zap the nearest one."></canvas>
+<div id="hud" hidden><div id="pips" role="img" aria-label="Wishes collected"></div><button id="snd" type="button">Sound on</button></div>
+<div id="say" aria-live="polite"></div>
+<section class="panel" id="start">
+<img class="logo" src="logo.png" alt="Gameena">
+<h1>Catch the Christmas Wish</h1>
+<p>Help Gameeno! Tap the mosquitoes to send them to Santa’s team. Clear 5 levels to win 5 wishes.</p>
+<button id="play" class="push" type="button">Play</button>
+</section>
+<section class="panel" id="card" hidden><div id="box"><img id="cg" src="gift0.png" alt=""><h2 id="cw"></h2><p id="ct"></p><button id="next" type="button">Next level</button></div></section>
+<section class="panel" id="end" hidden>
+<img class="logo" src="logo.png" alt="Gameena">
+<h1>Merry Christmas</h1>
+<p>Thank you for being part of our year. Here’s to your next level in 2027!</p>
+<ul id="list"></ul>
+<button id="again" class="push" type="button">Play again</button>
+</section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),x=cv.getContext('2d'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const WISH=[['Health','Energy bar full, for you and your family, all year long.'],['Peace','Calm days, silent nights and zero bites.'],['Friendship','Good teammates at your side in every level.'],['Success','New high scores in everything you take on.'],['Joy','A 2027 full of laughter, wins and extra lives.']];
+const LEVELS=[{n:3,v:150},{n:4,v:190},{n:5,v:230},{n:6,v:270},{n:8,v:310}];
+const IM={};['idle','cast','joy','mad0','mad1','elf0','elf1','sleigh','gift0','gift1','gift2','gift3','gift4'].forEach(n=>{IM[n]=new Image;IM[n].src=n+'.png'});
+const HX=540,HY=1010,HS=.8;            // the hero's head, in the 1080x1920 world
+let S=1,OX=0,OY=0,dpr=1,X0=0,X1=1080,Y0=0;
+let mode='start',lv=0,got=0,bugs=[],fx=[],gift=null,beam=null,castT=0,T=0,last=0,endT=0;
+function size(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);cv.width=r.width*dpr;cv.height=r.height*dpr;S=Math.max(r.width/1080,r.height/1920);OX=(r.width-1080*S)/2;OY=r.height-1920*S;X0=-OX/S;X1=X0+r.width/S;Y0=-OY/S}
+new ResizeObserver(size).observe(cv);size();
+// sound: small bells, made in the browser
+let ac=null,on=true;
+function wake(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function bell(m,at=0,g=.16,d=.9){if(!ac||!on)return;const t=ac.currentTime+at,f=440*2**((m-69)/12);[[1,g],[2,g*.4],[5.4,g*.12]].forEach(([k,a])=>{const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f*k;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(a,t+.004);v.gain.exponentialRampToValueAtTime(.0001,t+d/Math.sqrt(k));o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)})}
+const tune=(a,q)=>{let t=0;a.forEach(([m,d])=>{bell(m,t*q);t+=d})};
+const JB=[[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,.5],[76,4]];
+const say=s=>$('say').textContent=s;
+function pips(){$('pips').innerHTML=WISH.map((_,i)=>`<i class="${i<got?'on':''}"></i>`).join('');$('pips').setAttribute('aria-label',got+' of 5 wishes collected')}
+function show(id){['start','card','end'].forEach(k=>$(k).hidden=k!==id);$('hud').hidden=mode==='start'||mode==='end'}
+function level(){
+  mode='play';gift=null;show('');pips();const L=LEVELS[lv];
+  bugs=Array.from({length:L.n},(_,i)=>{const l=i%2;return{x:l?X0-160-i*70:X1+160+i*70,y:Y0+420+Math.random()*700,a:Math.random()*6.3,v:L.v*(.85+Math.random()*.3),w:.6+Math.random()*.8,p:Math.random()*9,f:1,state:'mad',t:0}});
+  say('Level '+(lv+1)+': tap the mosquitoes!');cv.focus({preventScroll:true})}
+function zap(b){
+  castT=.35;b.state='elf';b.t=0;b.f=1;beam={x:b.x,y:b.y,t:.22};
+  for(let i=0;i<(calm?6:18);i++){const a=Math.random()*6.3,v=100+Math.random()*340;fx.push({x:b.x,y:b.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.8,r:8+Math.random()*12,c:['#fff6cf','#ffd15c','#ff9fb0'][i%3]})}
+  const left=bugs.filter(q=>q.state==='mad').length;bell(76+[0,3,5,7,10,12,15,17][LEVELS[lv].n-left-1]);
+  if(!left){say('Level clear!');gift={x:b.x,y:b.y,vy:-300,i:lv,t:0};tune([[72,1],[76,1],[79,1],[84,2]],.09)}else say(left+(left===1?' mosquito':' mosquitoes')+' left')}
+function hit(px,py){if(mode!=='play')return;let best=null,bd=135;bugs.forEach(b=>{if(b.state!=='mad')return;const d=Math.hypot(b.x-px,b.y-py);if(d<bd){bd=d;best=b}});if(best)zap(best);else if(!gift)bell(50,0,.06,.2)}
+cv.addEventListener('pointerdown',e=>{wake();const r=cv.getBoundingClientRect();hit((e.clientX-r.left-OX)/S,(e.clientY-r.top-OY)/S)});
+cv.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&mode==='play'){e.preventDefault();if(e.repeat)return;wake();const m=bugs.filter(b=>b.state==='mad'&&b.x>X0&&b.x<X1).sort((a,b)=>Math.hypot(a.x-HX,a.y-HY)-Math.hypot(b.x-HX,b.y-HY))[0];if(m)zap(m)}});
+function open(){got=lv+1;mode='card';say('');$('cg').src='gift'+lv+'.png';$('cw').textContent=WISH[lv][0];$('ct').textContent=WISH[lv][1];$('next').textContent=lv<4?'Next level':'See your greeting';show('card');pips();$('next').focus({preventScroll:true})}
+function finish(){mode='end';endT=T;bugs=[];gift=null;say('');$('list').innerHTML=WISH.map(w=>`<li>${w[0]}</li>`).join('');show('end');tune(JB,.2)}
+$('play').onclick=()=>{wake();lv=got=0;level()};
+$('again').onclick=()=>{wake();lv=got=0;level()};
+$('next').onclick=()=>{wake();if(lv<4){lv++;level()}else finish()};
+$('snd').onclick=()=>{on=!on;$('snd').textContent=on?'Sound on':'Sound off'};
+function star(px,py,r){x.beginPath();for(let i=0;i<8;i++){const q=i%2?r*.35:r,a=i*Math.PI/4;x.lineTo(px+q*Math.cos(a),py+q*Math.sin(a))}x.fill()}
+function im(n,px,py,w,h,f=1,rot=0){const i=IM[n];if(!i.complete||!i.naturalWidth)return;x.save();x.translate(px,py);x.rotate(rot);x.scale(f,1);x.drawImage(i,-w/2,-h/2,w,h);x.restore()}
+const flap=p=>(Math.floor(T*(calm?6:22)+p)%2);
+function step(d){
+  castT-=d;if(beam&&(beam.t-=d)<0)beam=null;
+  bugs.forEach(b=>{b.t+=d;
+    if(b.state==='mad'){b.a+=Math.sin(T*b.w*2+b.p)*2.4*d;let vx=Math.cos(b.a)*b.v,vy=Math.sin(b.a)*b.v*.8;
+      if(b.x<X0+110)vx=Math.abs(vx)+90;if(b.x>X1-110)vx=-Math.abs(vx)-90;const top=Math.max(Y0+290,360);if(b.y<top)vy=Math.abs(vy)+60;if(b.y>1420)vy=-Math.abs(vy)-60;
+      b.a=Math.atan2(vy/.8,vx);b.x+=vx*d;b.y+=vy*d;if(Math.abs(vx)>30)b.f=vx>0?1:-1}
+    else if(b.t>.45){b.x+=(300+900*(b.t-.45))*d;b.y-=420*d}});
+  bugs=bugs.filter(b=>b.x<X1+300);
+  fx.forEach(p=>{p.t-=d;p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=420*d});fx=fx.filter(p=>p.t>0);
+  if(gift&&mode==='play'){gift.t+=d;gift.vy+=1100*d;gift.y+=gift.vy*d;gift.x+=(HX-gift.x)*d*2.4;if(gift.y>1560){gift.y=1560;gift.vy*=-.4}if(gift.t>1.7)open()}}
+function draw(){
+  x.setTransform(dpr*S,0,0,dpr*S,OX*dpr,OY*dpr);x.clearRect(X0-5,Y0-5,X1-X0+10,1935-Y0);
+  for(let i=0;i<34;i++){const q=(i*397%1080),y=((i*613%1920)+T*(calm?0:40+i%5*14))%1920;x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.arc(q+20*Math.sin(T+i),y,3+i%4,0,7);x.fill()}
+  for(let i=0;i<(mode==='end'?5:got);i++)im('gift'+i,650+i*82,1650+i%2*34,118,118);
+  if(mode==='end'){const p=((T-endT)%8)/8*3000-500;x.strokeStyle='#ffd15c';x.lineWidth=4;
+    for(let i=0;i<6;i++){const bx=p-(i>>1)*175,by=1010-.16*bx+(i%2?-55:45);x.beginPath();x.moveTo(p-560,1010-.16*(p-560));x.lineTo(bx,by);x.stroke();im('elf'+flap(i),bx,by,210,185,1,-.1)}
+    im('sleigh',p-690,1010-.16*(p-690),330,260,1,-.16)}
+  const bob=calm?0:12*Math.sin(T*2.2),n=mode==='end'?'joy':castT>0?'cast':'idle';
+  im(n,HX+20*HS,HY+200*HS+bob,540*HS,830*HS);
+  if(beam){const hx=HX+190*HS,hy=HY-75*HS;x.globalAlpha=beam.t/.22;x.strokeStyle='#fff0a8';x.lineWidth=20;x.lineCap='round';x.beginPath();x.moveTo(hx,hy);x.lineTo(beam.x,beam.y);x.stroke();x.fillStyle='#fff';star(hx,hy,56);x.globalAlpha=1}
+  bugs.forEach(b=>im((b.state==='mad'?'mad':'elf')+flap(b.p),b.x,b.y,262,231,b.f));
+  if(gift&&mode==='play'){x.fillStyle='rgba(255,224,138,.35)';star(gift.x,gift.y,150+20*Math.sin(T*8));im('gift'+gift.i,gift.x,gift.y,170,170,1,gift.y<1550?Math.sin(T*9)*.2:0)}
+  fx.forEach(p=>{x.globalAlpha=Math.min(1,p.t*2);x.fillStyle=p.c;star(p.x,p.y,p.r*1.6)});x.globalAlpha=1}
+function loop(ms){const d=Math.min(.04,(ms-last)/1000);last=ms;T+=d;step(d);draw();requestAnimationFrame(loop)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({mode,lv,got}));
+function boot(s){if(s&&s.mode&&s.mode!=='start'){lv=s.lv|0;got=s.got|0;if(s.mode==='end')finish();else if(s.mode==='card')open();else level()}requestAnimationFrame(loop)}
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script><script>if(parent!==self)parent.postMessage('gameena-ready','*')</script>
+</body></html>

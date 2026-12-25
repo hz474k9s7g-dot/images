@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Gameena City Wish Drive</title>
+<meta name="claude:search" content="A 3D city driving game by Gameena. Gameeno, the genie gamer hero in a navy G jacket with purple headphones, drives a gold convertible down a sunset avenue, weaving through traffic, jumping ramps and delivering ten gift wishes before time runs out. Open-world arcade look, played by dragging a finger or with arrow keys.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Poppins:wght@500;700&display=swap">
+<style>
+:root{--y:#f6d44e;--k:#0a0a14;--p:#6a3cf0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#2a1830;color:#fff;font:500 17px/1.45 Poppins,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#stage{position:relative;height:100vh;height:100dvh;overflow:hidden;background:linear-gradient(#3b2a5a,#e08a58 70%,#3a2530)}
+#cv{position:absolute;inset:0;width:100%;height:100%;outline:0;touch-action:none}
+h1,h2,.big{font-family:"Archivo Black",Poppins,sans-serif;font-weight:900;line-height:1.02;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:900 18px "Archivo Black",Poppins,sans-serif;min-height:56px;padding:0 34px;border:3px solid var(--k);border-radius:16px;background:var(--y);color:var(--k);box-shadow:0 5px 0 var(--k);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--k)}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+.big{text-shadow:0 2px 0 var(--k),0 0 8px var(--k)}
+#hud{position:absolute;inset:0;pointer-events:none}
+#hud div{position:absolute}
+#wl{left:14px;top:12px;font-size:15px}#wl b{display:block;font-size:34px;color:var(--y);font-weight:900}
+#tm{left:0;right:0;top:12px;text-align:center;font-size:42px}
+#tm.low{color:#ff6a6a}
+#snd{position:absolute;right:12px;top:12px;pointer-events:auto;font:700 14px Poppins,sans-serif;min-height:44px;padding:0 12px;background:#fff;box-shadow:none;border-radius:14px}
+#map{position:absolute;left:14px;bottom:20px;width:104px;height:104px;border-radius:50%;border:4px solid var(--y);background:#171c2b}
+#kmh{left:128px;bottom:28px;font-size:24px}#kmh small{font-size:14px}
+#nitro{position:absolute;right:14px;bottom:20px;width:92px;height:92px;border-radius:50%;padding:0;pointer-events:auto;font-size:15px;background:var(--p);color:#fff;touch-action:none}
+#nitro:disabled{background:#4a4558;color:#cbc5d8}
+#say{position:absolute;left:14px;right:14px;top:92px;text-align:center;pointer-events:none;font-size:clamp(23px,6.6vmin,40px);color:var(--y);transition:opacity .25s}
+#say small{display:block;font:700 16px/1.35 Poppins,sans-serif;color:#fff;margin-top:4px}
+.panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:3.5vh 20px 26px;pointer-events:none}
+.panel button{pointer-events:auto}
+.panel h1{font-size:clamp(38px,11.5vmin,70px);color:var(--y);text-shadow:0 3px 0 var(--k),0 0 10px var(--k)}
+.panel h1 span{display:block;color:#fff}
+.panel p{max-width:23em;font-weight:700;text-shadow:0 1px 4px var(--k),0 0 3px var(--k),0 0 9px var(--k)}
+.panel img{width:min(46%,190px);border-radius:12px}
+.push{margin-top:auto}
+#end{background:linear-gradient(rgba(14,8,30,.72),rgba(14,8,30,.35) 30%,transparent 46%)}
+#card{justify-content:center;background:rgba(10,6,20,.55);pointer-events:auto}
+#box{width:min(100%,340px);background:var(--y);color:var(--k);border:4px solid var(--k);border-radius:26px;padding:26px 22px;display:grid;gap:12px;justify-items:center}
+#box p{text-shadow:none;font-weight:500}#box h2{font-size:28px}#box button{background:var(--p);color:#fff}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+<body><main id="stage">
+<canvas id="cv" tabindex="0" aria-label="Driving game. Left and right arrows steer, space uses nitro."></canvas>
+<div id="hud" hidden><div id="wl" class="big">Wishes<b id="wn">0/10</b></div><div id="tm" class="big" role="timer">45</div><button id="snd" type="button">Sound on</button>
+<canvas id="map" width="208" height="208" aria-hidden="true"></canvas><div id="kmh" class="big"><span id="sp">0</span> <small>km/h</small></div><button id="nitro" type="button" disabled>Nitro</button></div>
+<div id="say" class="big" aria-live="polite"></div>
+<section class="panel" id="start"><img src="logo.png" alt="Gameena"><h1>Gameena <span>City</span></h1><p id="load">Building the city…</p>
+<p class="push" id="how" hidden>Help Gameeno deliver 10 wishes. Slide your finger to steer and drive through the gold lights.</p><button id="play" type="button" hidden>Drive</button></section>
+<section class="panel" id="card" hidden><div id="box"><h2 id="ct"></h2><p id="cp"></p><button id="go" type="button">Try again</button></div></section>
+<section class="panel" id="end" hidden><img src="logo.png" alt="Gameena"><h1>Wishes <span>delivered!</span></h1><p id="ep"></p><button id="again" class="push" type="button">Drive again</button></section>
+</main>
+<script src="three.min.js"></script><script src="hero4.js"></script><script src="world3d.js"></script><script src="car.js"></script><script src="city.js"></script><script src="drive.js"></script>
+<script>if(parent!==self)parent.postMessage('gameena-ready','*')</script>
+</body></html>
